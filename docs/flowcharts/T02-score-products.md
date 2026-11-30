@@ -45,6 +45,7 @@ FUNCTION selectBranch(sessionId, links, transactions, events)
         RETURN 'c'
     END IF
 END FUNCTION
+```
 ---
 
 ## 2. scoreProduct(p, pref, reasons)
@@ -55,6 +56,7 @@ Output: integer `score` (`0` to `10`), and updates `reasons`.
 ![Flowchart T02 scoreProduct](T02-score-products.drawio.png)
 
 ### Pseudocode
+```text
 
     FUNCTION scoreProduct(p, pref, reasons)
         score = 0
@@ -79,3 +81,6 @@ Output: integer `score` (`0` to `10`), and updates `reasons`.
             score = score + 2
             append "low price +2" to reasons
         END IF
+        RETURN score
+        END FUNCTION
+        ```
