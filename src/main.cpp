@@ -17,6 +17,7 @@ struct Product {            // one line of products.csv
 struct Event {              // one line of customer_events.csv
     string sessionId, timestamp, event, productId;
 };
+
 struct Link {               // one line of identity_links.csv
     string sessionId, customerId, linkedAt, linkSource;
 };
