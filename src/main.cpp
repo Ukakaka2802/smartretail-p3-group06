@@ -82,7 +82,6 @@ int findProduct(const vector<Product>& products, const string& productId) {
     return result;
 }
 // =================== end T11 ===================
-<<<<<<< HEAD
 // ===================== T04: loadEvents, loadIdentityLinks, sessionExists, findLink =====================
 // Owner: Nhan Ngoc Phuong Nhi | Flowcharts: docs/flowcharts/T04-*.drawio.png
 
@@ -164,7 +163,6 @@ bool loadIdentityLinks(const string& path, const vector<Event>& events, vector<L
     return true;
 }
 // =================== end T04 ===================
-=======
 // ===================== T03: loadProducts, loadTransactions =====================
 // Owner: Khanh | Flowcharts: docs/flowcharts/T03-*.drawio.png
 
@@ -495,6 +493,4 @@ void printReport(const string& sessionId, char branch, const string& customerId,
         cout << ")" << '\n';
     }
 }
-// =================== end T06 ===================
-
->>>>>>> origin/main
+// =================== end T06 ================
