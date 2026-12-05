@@ -3,7 +3,7 @@
 ## 1. `loadEvents(path, products, events)`
 - **Input:** `path` (string, path to `customer_events.csv`), `products` (vector of `Product`, sorted by `product_id`), `events` (vector of `Event` passed by reference)
 - **Output:** `true` if the file was opened and processed, `false` if the file cannot be opened
-- **Note:** `ENTER` / `EXIT` lines have `product_id = "-"`. They are valid lines (they still count as a session), so they are kept without a warning.
+- **Note:** `ENTER` / `EXIT` lines have `product_id = "-"`. They are valid lines (they still count as a session), so they are kept without a warning. Any other event (`VIEW`, `PICK`, `PURCHASE`, ...) with `product_id = "-"` is a bad line and is skipped with "unknown product" (e.g. `data/full` line 790: `ANON-9006,12:05,PICK,-`).
 
 ![Flowchart loadEvents](T04-load-events.drawio.png)
 
@@ -23,7 +23,8 @@ FUNCTION loadEvents(path, products, events)
         splitCsv(line, cols)
         IF cols.size() != 4 THEN
             PRINT "Line " + lineNo + ": wrong column count" TO cerr
-        ELSE IF cols[3] != "-" AND findProduct(products, cols[3]) == -1 THEN   // ENTER/EXIT use "-"
+        ELSE IF (cols[3] == "-" AND cols[2] != "ENTER" AND cols[2] != "EXIT")
+             OR (cols[3] != "-" AND findProduct(products, cols[3]) == -1) THEN   // only ENTER/EXIT may use "-"
             PRINT "Line " + lineNo + ": unknown product" TO cerr
         ELSE
             APPEND Event{cols[0], cols[1], cols[2], cols[3]} TO events
