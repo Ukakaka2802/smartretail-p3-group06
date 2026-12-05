@@ -1,107 +1,103 @@
-# T03 — `loadProducts()` & `loadTransactions()`
+# T03 — loadProducts(path, products) & loadTransactions(path, products, transactions)
 
-## 1. `loadProducts(path, products)`
-- **Input:** `path` (string, path to `products.csv`), `products` (vector of `Product` passed by reference)
-- **Output:** `true` if file opened and processed (`false` if file cannot be opened)
+## 1. loadProducts(path, products) & sortProductsById(products)
 
-![Flowchart loadProducts](T03-load-products.drawio.png)
+Input: `path` (string), `products` (vector of Product passed by reference).
+Output: `bool` (`true` if file opened successfully, `false` otherwise), populates `products` with unique valid products sorted ascending by `id`, and skips invalid or duplicate lines with warnings to `cerr`.
+
+![Flowchart T03 loadProducts](T03-load-products.drawio.png)
 
 ### Pseudocode
+
 ```text
 FUNCTION loadProducts(path, products)
     OPEN file fin at path
     IF NOT fin.is_open() THEN
-        PRINT "Error: cannot open file " + path TO cerr
+        PRINT error to cerr
         RETURN false
     END IF
 
-    CLEAR products
-    IF NOT getline(fin, line) THEN
-        CLOSE fin
+    products.clear()
+    READ header line into line
+    IF fin.fail() THEN
+        fin.close()
         RETURN true
     END IF
 
-    lineNum <- 1
+    lineNum = 1
     WHILE getline(fin, line) DO
-        lineNum <- lineNum + 1
+        lineNum = lineNum + 1
         splitCsv(line, cols)
-        IF cols.size() != 6 THEN
-            PRINT warning with lineNum TO cerr
+        IF cols.size() != 6 OR empty id/name/category/brand OR invalid price <= 0 OR invalid rating < 0 OR rating > 5 THEN
+            PRINT warning with lineNum to cerr
             CONTINUE
         END IF
-        IF cols[0], cols[1], cols[2], or cols[3] is empty THEN
-            PRINT warning with lineNum TO cerr
+        IF productIdExists(products, cols[0]) THEN
+            PRINT warning duplicate product_id with lineNum to cerr
             CONTINUE
         END IF
-        IF NOT parseLongLong(cols[4], price) OR price <= 0 THEN
-            PRINT warning with lineNum TO cerr
-            CONTINUE
-        END IF
-        IF NOT parseDouble(cols[5], rating) OR rating < 0.0 OR rating > 5.0 THEN
-            PRINT warning with lineNum TO cerr
-            CONTINUE
-        END IF
-
-        CREATE Product p from cols[0..3], price, rating
-        APPEND p TO products
+        ADD Product(cols[0..5]) to products
     END WHILE
 
-    CLOSE fin
+    fin.close()
+    sortProductsById(products)
     RETURN true
 END FUNCTION
+
+FUNCTION sortProductsById(products)
+    n = products.size()
+    FOR i = 0 TO n - 2 DO
+        minIdx = i
+        FOR j = i + 1 TO n - 1 DO
+            IF products[j].id < products[minIdx].id THEN
+                minIdx = j
+            END IF
+        END FOR
+        IF minIdx != i THEN
+            SWAP products[i], products[minIdx]
+        END IF
+    END FOR
+END FUNCTION
+```
+
 ---
 
-## 2. `loadTransactions(path, products, transactions)`
-- **Input:** `path` (string, path to `transactions.csv`), `products` (sorted vector of `Product`), `transactions` (vector of `Transaction` passed by reference)
-- **Output:** `true` if file opened and processed (`false` if file cannot be opened)
+## 2. loadTransactions(path, products, transactions)
 
-![Flowchart loadTransactions](T03-load-transactions.drawio.png)
+Input: `path` (string), `products` (vector of Product sorted by `id` ascending), `transactions` (vector of Transaction passed by reference).
+Output: `bool` (`true` if file opened successfully, `false` otherwise), populates `transactions` and skips invalid lines with warnings to `cerr`.
+
+![Flowchart T03 loadTransactions](T03-load-transactions.drawio.png)
 
 ### Pseudocode
+
 ```text
 FUNCTION loadTransactions(path, products, transactions)
     OPEN file fin at path
     IF NOT fin.is_open() THEN
-        PRINT "Error: cannot open file " + path TO cerr
+        PRINT error to cerr
         RETURN false
     END IF
 
-    CLEAR transactions
-    IF NOT getline(fin, line) THEN
-        CLOSE fin
+    transactions.clear()
+    READ header line into line
+    IF fin.fail() THEN
+        fin.close()
         RETURN true
     END IF
 
-    lineNum <- 1
+    lineNum = 1
     WHILE getline(fin, line) DO
-        lineNum <- lineNum + 1
+        lineNum = lineNum + 1
         splitCsv(line, cols)
-        IF cols.size() != 5 THEN
-            PRINT warning with lineNum TO cerr
+        IF cols.size() != 5 OR empty id/customerId/productId OR findProduct(products, cols[2]) == -1 OR invalid quantity <= 0 OR invalid totalAmount <= 0 THEN
+            PRINT warning with lineNum to cerr
             CONTINUE
         END IF
-        IF cols[0], cols[1], or cols[2] is empty THEN
-            PRINT warning with lineNum TO cerr
-            CONTINUE
-        END IF
-        IF findProduct(products, cols[2]) == -1 THEN
-            PRINT warning with lineNum TO cerr
-            CONTINUE
-        END IF
-        IF NOT parseLongLong(cols[3], qtyVal) OR qtyVal <= 0 THEN
-            PRINT warning with lineNum TO cerr
-            CONTINUE
-        END IF
-        IF NOT parseLongLong(cols[4], totalAmount) OR totalAmount <= 0 THEN
-            PRINT warning with lineNum TO cerr
-            CONTINUE
-        END IF
-
-        CREATE Transaction tx from cols[0..2], qtyVal, totalAmount
-        APPEND tx TO transactions
+        ADD Transaction(cols[0..4]) to transactions
     END WHILE
 
-    CLOSE fin
+    fin.close()
     RETURN true
 END FUNCTION
 ```
