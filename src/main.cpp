@@ -123,7 +123,7 @@ bool loadEvents(const string& path, const vector<Product>& products, vector<Even
         splitCsv(line, cols);
         if (cols.size() != 4) {
             cerr << "Line " << lineNo << ": wrong column count" << endl;
-        } else if (findProduct(products, cols[3]) == -1) {
+        } else if (cols[3] != "-" && findProduct(products, cols[3]) == -1) {
             cerr << "Line " << lineNo << ": unknown product" << endl;
         } else {
             events.push_back(Event{cols[0], cols[1], cols[2], cols[3]});
