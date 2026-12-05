@@ -1,0 +1,41 @@
+IDENTITY MATCHING
+Total sessions : 4
+Linked sessions: 2
+  ANON-8821 -> C001
+  ANON-8823 -> C002
+Identity match rate: 50.00%
+
+SESSION ANON-8821 [IDENTIFIED C001 -> preference from purchase history]
+Purchased: P005 Nike Revolution 7
+Inferred: category = Running Shoes | brand = Nike | budget = 2,280,000
+TOP 3 RECOMMENDATIONS
+  1. P005 Nike Revolution 7     6/10  same category +3, same brand +3
+  2. P006 Adidas Duramo SL      3/10  same category +3
+Excluded (over budget): 6 products (P001, P002, P003, P004, P007, P008)
+
+SESSION ANON-8822 [ANONYMOUS -> fallback to session views]
+Viewed: P002 Adidas Ultraboost 5, P006 Adidas Duramo SL
+Inferred: category = Running Shoes | brand = Adidas | budget = 4,200,000
+TOP 3 RECOMMENDATIONS
+  1. P002 Adidas Ultraboost 5   8/10  same category +3, same brand +3, rating 4.6 +2
+  2. P006 Adidas Duramo SL      8/10  same category +3, same brand +3, low price +2
+  3. P003 Nike Vomero 18        5/10  same category +3, rating 4.8 +2
+Excluded (over budget): 1 products (P008)
+
+SESSION ANON-8823 [IDENTIFIED C002 -> preference from purchase history]
+Purchased: P001 Nike Pegasus 41
+Inferred: category = Running Shoes | brand = Nike | budget = 4,308,000
+TOP 3 RECOMMENDATIONS
+  1. P003 Nike Vomero 18        8/10  same category +3, same brand +3, rating 4.8 +2
+  2. P001 Nike Pegasus 41       8/10  same category +3, same brand +3, rating 4.7 +2
+  3. P005 Nike Revolution 7     8/10  same category +3, same brand +3, low price +2
+Excluded (over budget): 1 products (P008)
+
+SESSION ANON-8824 [ANONYMOUS -> fallback to session views]
+Viewed: P007 Puma Velocity Nitro
+Inferred: category = Running Shoes | brand = Puma | budget = 2,800,000
+TOP 3 RECOMMENDATIONS
+  1. P007 Puma Velocity Nitro   6/10  same category +3, same brand +3
+  2. P005 Nike Revolution 7     5/10  same category +3, low price +2
+  3. P006 Adidas Duramo SL      5/10  same category +3, low price +2
+Excluded (over budget): 5 products (P001, P002, P003, P004, P008)
