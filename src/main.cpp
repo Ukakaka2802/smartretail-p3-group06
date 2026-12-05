@@ -163,6 +163,99 @@ bool loadIdentityLinks(const string& path, const vector<Event>& events, vector<L
     return true;
 }
 // =================== end T04 ===================
+
+// ===================== T05: inferPreferences (+ getPurchased, getViewed, maxPrice, mostFrequent) =====================
+// Owner: Nhan Ngoc Phuong Nhi | Flowcharts: docs/flowcharts/T05-*.drawio.png
+
+// Products bought by this customer (GUEST lines are skipped). Same order as transactions.csv.
+void getPurchased(const string& customerId, const vector<Transaction>& trans,
+                  const vector<Product>& products, vector<Product>& purchased) {
+    purchased.clear();
+    for (int i = 0; i < (int)trans.size(); i++) {
+        if (trans[i].customerId == "GUEST") {
+            continue;                                // walk-in customer: not used
+        } else if (trans[i].customerId == customerId) {
+            int idx = findProduct(products, trans[i].productId);   // always found: loadTransactions skipped unknown ids
+            purchased.push_back(products[idx]);
+        }
+    }
+}
+
+// Products viewed (event == "VIEW") in this session. Same order as customer_events.csv.
+void getViewed(const string& sid, const vector<Event>& events,
+               const vector<Product>& products, vector<Product>& viewed) {
+    viewed.clear();
+    for (int i = 0; i < (int)events.size(); i++) {
+        if (events[i].sessionId == sid && events[i].event == "VIEW") {
+            int idx = findProduct(products, events[i].productId);  // always found: loadEvents skipped unknown ids
+            viewed.push_back(products[idx]);
+        }
+    }
+}
+
+// Highest price in the list (0 if the list is empty).
+long long maxPrice(const vector<Product>& list) {
+    long long best = 0;
+    for (int i = 0; i < (int)list.size(); i++) {
+        if (list[i].price > best) {
+            best = list[i].price;
+        }
+    }
+    return best;
+}
+
+// Most frequent value. Tie: the value that reaches the highest count first (scan from the start),
+// so the test is count > bestCount (strictly greater).
+string mostFrequent(const vector<string>& values) {
+    string best = "";
+    int bestCount = 0;
+    for (int i = 0; i < (int)values.size(); i++) {
+        int count = 0;
+        for (int j = 0; j <= i; j++) {               // count values[i] in values[0..i]
+            if (values[j] == values[i]) {
+                count = count + 1;
+            }
+        }
+        if (count > bestCount) {
+            best = values[i];
+            bestCount = count;
+        }
+    }
+    return best;
+}
+
+// Infer category, brand and budget for one session, using the branch chosen by selectBranch (T02).
+// used = products used for inference (purchased for 'a', viewed for 'b', empty for 'c').
+void inferPreferences(char branch, const string& sid, const vector<Product>& products,
+                      const vector<Event>& events, const vector<Link>& links,
+                      const vector<Transaction>& trans, Preference& pref, vector<Product>& used) {
+    if (branch == 'a') {
+        int linkIdx = findLink(links, sid);
+        getPurchased(links[linkIdx].customerId, trans, products, used);
+        pref.budget = maxPrice(used) * 12 / 10;      // x 120%, integers only
+    } else if (branch == 'b') {
+        getViewed(sid, events, products, used);
+        pref.budget = maxPrice(used);
+    } else {
+        used.clear();
+        pref.budget = maxPrice(products);            // highest price in the catalogue
+    }
+
+    if (branch != 'c') {
+        vector<string> cats;
+        vector<string> brands;
+        for (int i = 0; i < (int)used.size(); i++) {
+            cats.push_back(used[i].category);
+            brands.push_back(used[i].brand);
+        }
+        pref.category = mostFrequent(cats);
+        pref.brand = mostFrequent(brands);
+    } else {
+        pref.category = "";
+        pref.brand = "";
+    }
+}
+// =================== end T05 ===================
 // ===================== T03: loadProducts, loadTransactions =====================
 // Owner: Khanh | Flowcharts: docs/flowcharts/T03-*.drawio.png
 
