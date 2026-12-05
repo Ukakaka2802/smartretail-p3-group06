@@ -167,58 +167,94 @@ bool loadIdentityLinks(const string& path, const vector<Event>& events, vector<L
 // ===================== T03: loadProducts, loadTransactions =====================
 // Owner: Khanh | Flowcharts: docs/flowcharts/T03-*.drawio.png
 
-// Helper: parse non-negative long long from string safely (returns false if invalid)
 bool parseLongLong(const string& s, long long& out) {
-    if (s.empty()) {
-        return false;
+    if (s.empty()) return false;
+    int start = 0;
+    if (s[0] == '-' || s[0] == '+') {
+        if (s.size() == 1) return false;
+        start = 1;
     }
     long long val = 0;
-    for (int i = 0; i < (int)s.size(); i++) {
-        if (s[i] < '0' || s[i] > '9') {
-            return false;
-        }
+    for (int i = start; i < (int)s.size(); i++) {
+        if (s[i] < '0' || s[i] > '9') return false;
         val = val * 10 + (s[i] - '0');
     }
+    if (s[0] == '-') val = -val;
     out = val;
     return true;
 }
 
-// Helper: parse non-negative double (e.g., rating "4.5") safely (returns false if invalid)
+bool parseInt(const string& s, int& out) {
+    long long tmp = 0;
+    if (!parseLongLong(s, tmp)) return false;
+    out = (int)tmp;
+    return true;
+}
+
 bool parseDouble(const string& s, double& out) {
-    if (s.empty()) {
-        return false;
+    if (s.empty()) return false;
+    int start = 0;
+    if (s[0] == '-' || s[0] == '+') {
+        if (s.size() == 1) return false;
+        start = 1;
     }
     double val = 0.0;
     double frac = 0.1;
-    bool hasDot = false;
-    int digits = 0;
-    for (int i = 0; i < (int)s.size(); i++) {
+    bool seenDot = false;
+    bool seenDigit = false;
+    for (int i = start; i < (int)s.size(); i++) {
         if (s[i] == '.') {
-            if (hasDot) {
-                return false;
-            }
-            hasDot = true;
+            if (seenDot) return false;
+            seenDot = true;
         } else if (s[i] >= '0' && s[i] <= '9') {
-            digits++;
-            if (!hasDot) {
+            seenDigit = true;
+            if (!seenDot) {
                 val = val * 10.0 + (s[i] - '0');
             } else {
-                val = val + (s[i] - '0') * frac;
+                val += (s[i] - '0') * frac;
                 frac *= 0.1;
             }
         } else {
             return false;
         }
     }
-    if (digits == 0) {
-        return false;
-    }
+    if (!seenDigit) return false;
+    if (s[0] == '-') val = -val;
     out = val;
     return true;
 }
 
+// Helper: check if product id already exists in loaded vector
+bool productIdExists(const vector<Product>& products, const string& id) {
+    for (int i = 0; i < (int)products.size(); i++) {
+        if (products[i].id == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Helper: selection sort products ascending by id (ensures binary search in findProduct works)
+void sortProductsById(vector<Product>& products) {
+    int n = (int)products.size();
+    for (int i = 0; i < n - 1; i++) {
+        int minIdx = i;
+        for (int j = i + 1; j < n; j++) {
+            if (products[j].id < products[minIdx].id) {
+                minIdx = j;
+            }
+        }
+        if (minIdx != i) {
+            Product temp = products[i];
+            products[i] = products[minIdx];
+            products[minIdx] = temp;
+        }
+    }
+}
+
 // Read products.csv (id,name,category,brand,price,rating) into products.
-// Skips invalid lines with a warning and line number printed to cerr.
+// Skips invalid or duplicate lines with a warning and line number printed to cerr,
+// then sorts products by id ascending.
 bool loadProducts(const string& path, vector<Product>& products) {
     ifstream fin(path.c_str());
     if (!fin.is_open()) {
@@ -246,6 +282,10 @@ bool loadProducts(const string& path, vector<Product>& products) {
             cerr << "Warning: " << path << " line " << lineNum << ": empty required field" << endl;
             continue;
         }
+        if (productIdExists(products, cols[0])) {
+            cerr << "Warning: " << path << " line " << lineNum << ": duplicate product_id " << cols[0] << endl;
+            continue;
+        }
 
         long long price = 0;
         double rating = 0.0;
@@ -269,12 +309,12 @@ bool loadProducts(const string& path, vector<Product>& products) {
     }
 
     fin.close();
+    sortProductsById(products);
     return true;
 }
 
-// Read transactions.csv (id,customerId,productId,quantity,totalAmount) into transactions.
-// Precondition: products is sorted by id ascending (so findProduct binary search works).
-// Skips invalid lines (non-positive quantity, unknown productId, empty customerId) to cerr.
+// Read transactions.csv (transaction_id,customer_id,product_id,quantity,total_amount)
+// Skips invalid lines (wrong columns, empty customer_id, unknown product, non-positive quantity/amount)
 bool loadTransactions(const string& path, const vector<Product>& products, vector<Transaction>& transactions) {
     ifstream fin(path.c_str());
     if (!fin.is_open()) {
@@ -286,7 +326,7 @@ bool loadTransactions(const string& path, const vector<Product>& products, vecto
     string line;
     if (!getline(fin, line)) {
         fin.close();
-        return true; // empty file (no header)
+        return true;
     }
 
     int lineNum = 1;
@@ -298,33 +338,33 @@ bool loadTransactions(const string& path, const vector<Product>& products, vecto
             cerr << "Warning: " << path << " line " << lineNum << ": wrong column count" << endl;
             continue;
         }
-        if (cols[0].empty() || cols[1].empty() || cols[2].empty()) {
-            cerr << "Warning: " << path << " line " << lineNum << ": empty id/customerId/productId" << endl;
+        if (cols[0].empty() || cols[1].empty()) {
+            cerr << "Warning: " << path << " line " << lineNum << ": empty required field" << endl;
             continue;
         }
         if (findProduct(products, cols[2]) == -1) {
-            cerr << "Warning: " << path << " line " << lineNum << ": unknown product_id " << cols[2] << endl;
+            cerr << "Warning: " << path << " line " << lineNum << ": unknown product " << cols[2] << endl;
             continue;
         }
 
-        long long qtyVal = 0;
+        int qty = 0;
         long long totalAmount = 0;
-        if (!parseLongLong(cols[3], qtyVal) || qtyVal <= 0) {
-            cerr << "Warning: " << path << " line " << lineNum << ": non-positive quantity" << endl;
+        if (!parseInt(cols[3], qty) || qty <= 0) {
+            cerr << "Warning: " << path << " line " << lineNum << ": invalid quantity" << endl;
             continue;
         }
         if (!parseLongLong(cols[4], totalAmount) || totalAmount <= 0) {
-            cerr << "Warning: " << path << " line " << lineNum << ": invalid totalAmount" << endl;
+            cerr << "Warning: " << path << " line " << lineNum << ": invalid total_amount" << endl;
             continue;
         }
 
-        Transaction tx;
-        tx.id = cols[0];
-        tx.customerId = cols[1];
-        tx.productId = cols[2];
-        tx.quantity = (int)qtyVal;
-        tx.totalAmount = totalAmount;
-        transactions.push_back(tx);
+        Transaction t;
+        t.id = cols[0];
+        t.customerId = cols[1];
+        t.productId = cols[2];
+        t.quantity = qty;
+        t.totalAmount = totalAmount;
+        transactions.push_back(t);
     }
 
     fin.close();
