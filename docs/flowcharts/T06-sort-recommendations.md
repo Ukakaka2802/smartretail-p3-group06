@@ -1,6 +1,6 @@
 # T06: Sort Top-K and print report
 
-Functions: `comesBefore()`, `sortRecommendations()`, `printReport()`
+Functions: `comesBefore()`, `sortRecommendations()`, `printReport()`, `formatMoney()`
 Assignee: Hoang | Reviewer: Khanh
 
 ## Requirement in the brief
@@ -58,36 +58,63 @@ FUNCTION sortRecommendations(recs, K)
 END FUNCTION
 ```
 
-## 3. printReport(sessionId, branch, customerId, used, pref, top, excluded)
+## 3. printReport(sessionId, branch, customerId, used, pref, top, excluded, K)
 
-Prints the block of one session. `used` = products used for inference (purchased in branch a, viewed in branch b, empty in branch c). `top` = the sorted Top-K list. `excluded` = over-budget products.
+Prints the block of one session, in the format of `tests/expected/TC01.txt`. `used` = products used for inference (purchased in branch a, viewed in branch b, empty in branch c). `top` = the sorted Top-K list. `excluded` = over-budget products. `K` = the K from the command line (T07), printed in the `TOP K` header.
 
 ![T06 printReport](T06-print-report.drawio.png)
 
 ```text
-FUNCTION printReport(sessionId, branch, customerId, used, pref, top, excluded)
-    PRINT "SESSION " + sessionId
+FUNCTION printReport(sessionId, branch, customerId, used, pref, top, excluded, K)
+    PRINT "SESSION " + sessionId + " "
     IF branch == 'a' THEN
         PRINT "[IDENTIFIED " + customerId + " -> preference from purchase history]"
-        PRINT "Purchased: " + ids and names in used
+        PRINT "Purchased: "
     ELSE IF branch == 'b' THEN
         IF customerId == "" THEN
             PRINT "[ANONYMOUS -> fallback to session views]"
         ELSE
             PRINT "[IDENTIFIED " + customerId + ", no purchase -> fallback to session views]"
         END IF
-        PRINT "Viewed: " + ids and names in used
+        PRINT "Viewed: "
     ELSE
         PRINT "[NO DATA -> recommend by rating]"
     END IF
-    PRINT "Inferred: category = " + pref.category + " | brand = " + pref.brand + " | budget = " + pref.budget
-    PRINT "TOP " + top.size() + " RECOMMENDATIONS"
+    IF branch == 'a' OR branch == 'b' THEN
+        PRINT id + " " + name of each product in used, separated by ", "
+    END IF
+    PRINT "Inferred: category = " + pref.category + " | brand = " + pref.brand
+          + " | budget = " + formatMoney(pref.budget)
+    PRINT "TOP " + K + " RECOMMENDATIONS"
     FOR r = 0 TO top.size() - 1
-        PRINT (r + 1) + ". " + top[r].product.id + " " + top[r].product.name
-              + "  " + top[r].score + "/10  " + top[r].reasons
+        PRINT "  " + (r + 1) + ". " + top[r].product.id + " " + top[r].product.name
+        PRINT spaces so the score column lines up (22 - name length, at least 1)
+        PRINT top[r].score + "/10  " + top[r].reasons
     END FOR
     IF excluded is not empty THEN
         PRINT "Excluded (over budget): " + excluded.size() + " products (" + ids in excluded + ")"
     END IF
+END FUNCTION
+```
+
+## 4. formatMoney(amount)
+
+Turns a number into text with a comma every 3 digits, e.g. `2280000` -> `"2,280,000"`. Used for the budget in `printReport`. It walks the digits from the end to the start and adds a comma after every 3 digits.
+
+![T06 formatMoney](T06-format-money.drawio.png)
+
+```text
+FUNCTION formatMoney(amount)
+    digits = amount as text
+    result = ""
+    count = 0
+    FOR i = digits.size() - 1 DOWN TO 0
+        result = digits[i] + result
+        count = count + 1
+        IF count % 3 == 0 AND i > 0 AND digits[i - 1] != '-' THEN
+            result = "," + result
+        END IF
+    END FOR
+    RETURN result
 END FUNCTION
 ```
