@@ -2,6 +2,7 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <iomanip>
 using namespace std;
 
 // ===================== T11: shared structs + helpers (splitCsv, binarySearchProduct, findProduct) =====================
@@ -581,13 +582,27 @@ void sortRecommendations(vector<Recommendation>& recs, int K) {
     }
 }
 
-// Prints the report block of one session.
-// used = products used for inference, top = sorted Top-K, excluded = over-budget products.
+// Formats a money amount with thousands separators: 2280000 -> "2,280,000".
+string formatMoney(long long amount) {
+    string digits = to_string(amount);
+    string result = "";
+    int count = 0;
+    for (int i = (int)digits.size() - 1; i >= 0; i--) {
+        result = digits[i] + result;
+        count++;
+        if (count % 3 == 0 && i > 0 && digits[i - 1] != '-') {
+            result = "," + result;
+        }
+    }
+    return result;
+}
+
+// Prints the report block of one session (format of tests/expected/TC01.txt).
+// used = products used for inference, top = sorted Top-K, excluded = over-budget products, K = from the command line.
 void printReport(const string& sessionId, char branch, const string& customerId,
                  const vector<Product>& used, const Preference& pref,
-                 const vector<Recommendation>& top, const vector<Product>& excluded) {
-    cout << "SESSION " << sessionId << '\n';
-
+                 const vector<Recommendation>& top, const vector<Product>& excluded, int K) {
+    cout << "SESSION " << sessionId << " ";
     if (branch == 'a') {
         cout << "[IDENTIFIED " << customerId << " -> preference from purchase history]" << '\n';
         cout << "Purchased: ";
@@ -612,12 +627,16 @@ void printReport(const string& sessionId, char branch, const string& customerId,
 
     cout << "Inferred: category = " << pref.category
          << " | brand = " << pref.brand
-         << " | budget = " << pref.budget << '\n';
+         << " | budget = " << formatMoney(pref.budget) << '\n';
 
-    cout << "TOP " << top.size() << " RECOMMENDATIONS" << '\n';
+    cout << "TOP " << K << " RECOMMENDATIONS" << '\n';
     for (int r = 0; r < (int)top.size(); r++) {
-        cout << (r + 1) << ". " << top[r].product.id << " " << top[r].product.name
-             << "  " << top[r].score << "/10  " << top[r].reasons << '\n';
+        string name = top[r].product.name;
+        cout << "  " << (r + 1) << ". " << top[r].product.id << " " << name;
+        int spaces = 22 - (int)name.size();          // line up the score column
+        if (spaces < 1) spaces = 1;
+        for (int k = 0; k < spaces; k++) cout << ' ';
+        cout << top[r].score << "/10  " << top[r].reasons << '\n';
     }
 
     if (!excluded.empty()) {
@@ -629,4 +648,130 @@ void printReport(const string& sessionId, char branch, const string& customerId,
         cout << ")" << '\n';
     }
 }
+
 // =================== end T06 ================
+
+
+// ===================== T07: CLI parser + main pipeline (parseArgs, main) =====================
+// Owner: Ho Nhat Hoang | Flowcharts: docs/flowcharts/T07-*.drawio.png
+
+// Reads the command line: p3 <data_folder> [session_id] [K].
+// Defaults: sessionId = "" (all sessions), K = 3. Returns false if the arguments are wrong.
+bool parseArgs(const vector<string>& args, string& dataFolder, string& sessionId, int& K) {
+    if (args.size() < 2) {
+        cerr << "Usage: p3 <data_folder> [session_id] [K]" << '\n';
+        return false;
+    }
+    dataFolder = args[1];
+    sessionId = "";
+    K = 3;
+    if (args.size() >= 3) {
+        sessionId = args[2];
+    }
+    if (args.size() >= 4) {
+        if (!parseInt(args[3], K) || K < 1) {
+            cerr << "Error: K must be a positive integer" << '\n';
+            return false;
+        }
+    }
+    return true;
+}
+
+int main(int argc, char* argv[]) {
+    // 1. Read the command line (no pointers after this point: copy argv into a vector)
+    vector<string> args;
+    for (int i = 0; i < argc; i++) {
+        args.push_back(argv[i]);
+    }
+    string dataFolder, onlySession;
+    int K;
+    if (!parseArgs(args, dataFolder, onlySession, K)) {
+        return 1;
+    }
+
+    // 2. Load the 4 CSV files (products first: the others check product ids against it)
+    vector<Product> products;
+    vector<Transaction> trans;
+    vector<Event> events;
+    vector<Link> links;
+    if (!loadProducts(dataFolder + "/products.csv", products)) return 1;
+    if (!loadTransactions(dataFolder + "/transactions.csv", products, trans)) return 1;
+    if (!loadEvents(dataFolder + "/customer_events.csv", products, events)) return 1;
+    if (!loadIdentityLinks(dataFolder + "/identity_links.csv", events, links)) return 1;
+
+    // 3. List the sessions in file order (each session once)
+    vector<string> sessions;
+    for (int i = 0; i < (int)events.size(); i++) {
+        bool seen = false;
+        for (int j = 0; j < (int)sessions.size(); j++) {
+            if (sessions[j] == events[i].sessionId) {
+                seen = true;
+                break;
+            }
+        }
+        if (!seen) {
+            sessions.push_back(events[i].sessionId);
+        }
+    }
+
+    // 4. Identity matching summary
+    int total = (int)sessions.size();
+    int linked = (int)links.size();
+    double rate = 0.0;
+    if (total > 0) {
+        rate = linked * 100.0 / total;   // no division by zero when there are no sessions
+    }
+    cout << "IDENTITY MATCHING" << '\n';
+    cout << "Total sessions : " << total << '\n';
+    cout << "Linked sessions: " << linked << '\n';
+    for (int i = 0; i < (int)links.size(); i++) {
+        cout << "  " << links[i].sessionId << " -> " << links[i].customerId << '\n';
+    }
+    cout << "Identity match rate: " << fixed << setprecision(2) << rate << "%" << '\n';
+
+    // 5. Check the session asked for on the command line
+    if (onlySession != "" && !sessionExists(events, onlySession)) {
+        cerr << "Error: session " << onlySession << " not found in customer_events.csv" << '\n';
+        return 1;
+    }
+
+    // 6. One report block per session
+    for (int s = 0; s < (int)sessions.size(); s++) {
+        string sid = sessions[s];
+        if (onlySession != "" && sid != onlySession) {
+            continue;
+        }
+
+        char branch = selectBranch(sid, links, trans, events);
+        string customerId = "";
+        int linkIdx = findLink(links, sid);
+        if (linkIdx != -1) {
+            customerId = links[linkIdx].customerId;
+        }
+
+        Preference pref;
+        vector<Product> used;
+        inferPreferences(branch, sid, products, events, links, trans, pref, used);
+
+        // Hard constraint: price > budget is excluded BEFORE scoring (scoreProduct needs price <= budget)
+        vector<Recommendation> recs;
+        vector<Product> excluded;
+        for (int i = 0; i < (int)products.size(); i++) {
+            if (products[i].price > pref.budget) {
+                excluded.push_back(products[i]);
+            } else {
+                Recommendation r;
+                r.product = products[i];
+                r.reasons = "";
+                r.score = scoreProduct(products[i], pref, r.reasons);
+                recs.push_back(r);
+            }
+        }
+
+        sortRecommendations(recs, K);
+        cout << '\n';
+        printReport(sid, branch, customerId, used, pref, recs, excluded, K);
+    }
+    return 0;
+}
+// =================== end T07 ===================
