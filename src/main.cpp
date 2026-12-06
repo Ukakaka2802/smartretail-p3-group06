@@ -187,6 +187,7 @@ bool parseLongLong(const string& s, long long& out) {
 bool parseInt(const string& s, int& out) {
     long long tmp = 0;
     if (!parseLongLong(s, tmp)) return false;
+    if (tmp < -2147483648LL || tmp > 2147483647LL) return false;
     out = (int)tmp;
     return true;
 }
@@ -338,10 +339,11 @@ bool loadTransactions(const string& path, const vector<Product>& products, vecto
             cerr << "Warning: " << path << " line " << lineNum << ": wrong column count" << endl;
             continue;
         }
-        if (cols[0].empty() || cols[1].empty()) {
+        if (cols[0].empty() || cols[1].empty() || cols[2].empty()) {
             cerr << "Warning: " << path << " line " << lineNum << ": empty required field" << endl;
             continue;
         }
+        
         if (findProduct(products, cols[2]) == -1) {
             cerr << "Warning: " << path << " line " << lineNum << ": unknown product " << cols[2] << endl;
             continue;
