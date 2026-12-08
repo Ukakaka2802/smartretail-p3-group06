@@ -49,4 +49,6 @@ g++ -std=c++17 -Wall -Wextra src/main.cpp -o bin/p3
 * **Purpose:** Assisted in setting up the GitHub repository structure, Pull Request template, and drafting the task assignment table in compliance with course guidelines; also used as support for T01, T02, T03 and T08.
 * **AI Tool Used:** Claude (Hoang).
 * **Purpose:** Drafted code for T06 (`comesBefore`, `sortRecommendations`, `formatMoney`, `printReport`) and T07 (`parseArgs`, `main`), helped with flowchart layout in draw.io, and helped build the T10 slides. Hoang reviewed, compiled and tested all of this code and checked the output against `tests/expected/TC01.txt`.
+* **AI Tool Used:** Claude (Nhi).
+* **Purpose:** Support on T04, T05, T09 and T11.
 * **References:** see the last slide of `docs/slides.pdf` (project brief, Cormen et al. *Introduction to Algorithms* for bubble sort, cppreference.com, draw.io).
