@@ -1,8 +1,7 @@
 # Architecture — SmartRetail P3 (Group 06)
 
-> **Status: draft for milestone M2 (3/12).** Functions marked *(planned)* are not merged into `main` yet
-> (T05 `inferPreferences`, T07 `main`/`parseArgs`, and `sortProductsById`). This file will be updated
-> when those PRs are merged, so that every name here matches `src/main.cpp`.
+> **Status: final (8/12).** Every struct and function name below matches `src/main.cpp` on `main`
+> (all tasks T02–T07 and T11 merged).
 
 Per-task flowcharts and pseudocode live in [`docs/flowcharts/`](flowcharts/). This file keeps the
 overall flow, the function and data diagram, the input/output files, and the algorithms.
@@ -21,9 +20,9 @@ Run command: `./bin/p3 <dataDir> [session_id] [K]`, for example `./bin/p3 data/s
 | :--- | :--- | :--- |
 | 1. Read files | Read the 4 CSV files into `vector<struct>`. Bad lines are skipped with a warning and line number on `cerr`. | `loadProducts`, `loadTransactions`, `loadEvents`, `loadIdentityLinks` |
 | 1a. File cannot be opened | Print a clear error on `cerr` and stop with `return 1` (no crash). | inside each `load...` (returns `false`) + `main` |
-| 2. Check data | Sort products by id so binary search works; link sessions to customers. | `sortProductsById` *(planned)*, `findLink` |
-| 3. Process | For each session: choose branch (a)/(b)/(c), infer preference, score every product, sort, keep Top-K. | `selectBranch`, `inferPreferences` *(planned)*, `scoreProduct`, `sortRecommendations` |
-| 4. Print report | Identity matching summary, then one block per session. | `main` *(planned)*, `printReport` |
+| 2. Check data | Skip duplicate product ids, sort products by id so binary search works, link sessions to customers (first link kept). | `productIdExists`, `sortProductsById` (inside `loadProducts`), `findLink` |
+| 3. Process | For each session: choose branch (a)/(b)/(c), infer preference, score every product, sort, keep Top-K. | `selectBranch`, `inferPreferences`, `scoreProduct`, `sortRecommendations` |
+| 4. Print report | Identity matching summary (rate = 0 when there is no session), then one block per session. | `main`, `printReport`, `formatMoney` |
 
 ---
 
@@ -85,17 +84,20 @@ END FUNCTION
 ### 3.1 Call tree (`main` calls the functions in this order)
 
 ```text
-main                                   (T07, planned)
-├── parseArgs                          (T07, planned)
+main                                   (T07)
+├── parseArgs                          (T07)
+│     └── parseInt                     (T03)
 ├── loadProducts                       (T03)
 │     ├── splitCsv                     (T11)
+│     ├── productIdExists              (T03, skip duplicate id)
 │     ├── parseLongLong                (T03)
-│     └── parseDouble                  (T03)
-├── sortProductsById                   (planned)
+│     ├── parseDouble                  (T03)
+│     └── sortProductsById             (T03, selection sort)
 ├── loadTransactions                   (T03)
 │     ├── splitCsv
 │     ├── findProduct                  (T11)
 │     │     └── binarySearchProduct    (T11, recursive)
+│     ├── parseInt
 │     └── parseLongLong
 ├── loadEvents                         (T04)
 │     ├── splitCsv
@@ -105,16 +107,22 @@ main                                   (T07, planned)
 │     ├── splitCsv
 │     ├── sessionExists                (T04)
 │     └── findLink                     (T04)
-├── findLink                           (count identified sessions)
+├── sessionExists                      (check the session_id given on the command line)
 └── for each session:
       ├── selectBranch                 (T02)
-      ├── inferPreferences             (T05, planned)
-      │     └── findProduct
+      ├── findLink                     (customer id of the session)
+      ├── inferPreferences             (T05)
+      │     ├── findLink
+      │     ├── getPurchased           (T05, GUEST skipped)
+      │     ├── getViewed              (T05, VIEW only)
+      │     ├── maxPrice               (T05)
+      │     └── mostFrequent           (T05)
       ├── scoreProduct                 (T02)
       │     └── formatRatingOneDecimal (T02)
       ├── sortRecommendations          (T06)
       │     └── comesBefore            (T06)
       └── printReport                  (T06)
+            └── formatMoney            (T06)
 ```
 
 ### 3.2 Structs (all defined once in the T11 block of `src/main.cpp`)
@@ -138,9 +146,9 @@ All money values (`price`, `totalAmount`, `budget`) use `long long`.
 
 | File | Columns | Loaded by | Lines that are skipped (warning + line number on `cerr`) |
 | :--- | :--- | :--- | :--- |
-| `products.csv` | product_id, name, category, brand, price, rating | `loadProducts` | wrong column count, empty field, price not a positive integer, rating not in 0–5 |
-| `transactions.csv` | transaction_id, customer_id, product_id, quantity, total_amount | `loadTransactions` | wrong column count, empty id, unknown product, quantity not a positive number |
-| `customer_events.csv` | session_id, timestamp, event, product_id | `loadEvents` | wrong column count, unknown product |
+| `products.csv` | product_id, name, category, brand, price, rating | `loadProducts` | wrong column count, empty field, duplicate product_id (first line kept), price not a positive integer, rating not in 0–5 |
+| `transactions.csv` | transaction_id, customer_id, product_id, quantity, total_amount | `loadTransactions` | wrong column count, empty field, unknown product, quantity or total_amount not a positive number |
+| `customer_events.csv` | session_id, timestamp, event, product_id | `loadEvents` | wrong column count, unknown product, `product_id = "-"` on an event other than ENTER/EXIT |
 | `identity_links.csv` | session_id, customer_id, linked_at, link_source | `loadIdentityLinks` | wrong column count, empty customer_id, session not in events, session already linked (first line is kept) |
 
 If a file cannot be opened, the loader prints an error on `cerr` and returns `false`; `main` stops with `return 1`.
@@ -167,11 +175,11 @@ If a file cannot be opened, the loader prints an error on `cerr` and returns `fa
 | Need | Algorithm | Function | Why |
 | :--- | :--- | :--- | :--- |
 | Find a product by id (used for every event and transaction line) | **Binary search, recursive** | `binarySearchProduct` (called by `findProduct`) | O(log n) instead of O(n); it is also the required recursive function. Needs products sorted by id first. |
-| Sort products by id | Selection sort or bubble sort, hand-written *(planned)* | `sortProductsById` | Precondition of binary search; `products.csv` is not guaranteed to be in id order. |
+| Sort products by id | **Selection sort**, hand-written | `sortProductsById` (called at the end of `loadProducts`) | Precondition of binary search; `products.csv` is not guaranteed to be in id order. |
 | Find the link of a session | Linear search | `findLink` | Links are not sorted; the list is small. Returns index or -1. |
 | Check a session exists | Linear search | `sessionExists` | Events are not sorted by session. |
 | Rank recommendations | **Bubble sort**, hand-written (no `std::sort`) | `sortRecommendations` + `comesBefore` | Required by the spec. `comesBefore` keeps the tie-break order: score ↓, rating ↓, price ↑, product_id ↑. Then keep the first K. |
-| Most frequent category / brand | One loop with counting; on a tie keep the value that reached the count first | `inferPreferences` *(planned)* | Spec rule for ties. |
+| Most frequent category / brand | One loop with counting; on a tie keep the value that reached the count first | `mostFrequent` (called by `inferPreferences`) | Spec rule for ties: the test is `count > bestCount` (strict), so the first value to reach the top count wins. |
 
 Complexity of one full run: reading is O(L · log P) (L lines, P products); scoring is O(S · P) and
 sorting is O(S · P²) in the worst case (S sessions).
