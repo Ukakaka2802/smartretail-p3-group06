@@ -32,17 +32,17 @@ g++ -std=c++17 -Wall -Wextra src/main.cpp -o bin/p3
 ## 6. Task Assignment Table
 | ID | Task | Function / file | Assignee | Reviewer | Flowchart | PR |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| T01 | Repo skeleton & PR template | `.gitignore`, `.github/`, folders | Khanh | Nhi | not needed | #1, #2 |
-| T02 | Core branch selection & scoring | `selectBranch()`, `scoreProduct()` | Khanh | Hoang | yes | - |
-| T03 | Read products & transactions CSV | `loadProducts()`, `loadTransactions()` | Khanh | Nhi | yes | - |
-| T04 | Read events & identity links CSV | `loadEvents()`, `loadIdentityLinks()`, `findLink()`, `sessionExists()` | Nhi | Khanh | yes | - |
-| T05 | Preference inference (category, brand, budget) | `inferPreferences()` | Nhi | Hoang | yes | - |
-| T06 | Sort Top-K & print report | `sortRecommendations()`, `printReport()` | Hoang | Khanh | yes | - |
-| T07 | CLI argument parser & main pipeline | `parseArgs()`, `main()` | Hoang | Nhi | yes | - |
-| T08 | Test cases (TC01–TC07) & expected outputs | `tests/test_cases.md`, `tests/expected/` | Khanh | Nhi | not needed | - |
-| T09 | System architecture documentation | `docs/architecture.md` | Nhi | Hoang | not needed | - |
-| T10 | Presentation slides | `docs/slides.pdf` | Hoang | Khanh | not needed | - |
-| T11 | CSV helper & binary search | `splitCsv()`, `binarySearchProduct()`, `findProduct()` | Nhi | Khanh | yes | - |
+| T01 | Repo skeleton & PR template | `.gitignore`, `.github/`, folders | Khanh | Nhi | not needed | #1, #2, #3 |
+| T02 | Core branch selection & scoring | `selectBranch()`, `scoreProduct()` | Khanh | Hoang | yes | #4, #5, #10 |
+| T03 | Read products & transactions CSV | `loadProducts()`, `loadTransactions()` | Khanh | Nhi | yes | #11, #17 |
+| T04 | Read events & identity links CSV | `loadEvents()`, `loadIdentityLinks()`, `findLink()`, `sessionExists()` | Nhi | Khanh | yes | #7, #14 |
+| T05 | Preference inference (category, brand, budget) | `inferPreferences()` | Nhi | Hoang | yes | #15 |
+| T06 | Sort Top-K & print report | `sortRecommendations()`, `printReport()` | Hoang | Khanh | yes | #6, #18 |
+| T07 | CLI argument parser & main pipeline | `parseArgs()`, `main()` | Hoang | Nhi | yes | #18 |
+| T08 | Test cases (TC01–TC07) & expected outputs | `tests/test_cases.md`, `tests/expected/` | Khanh | Nhi | not needed | #16, #19 |
+| T09 | System architecture documentation | `docs/architecture.md` | Nhi | Hoang | not needed | #12, #20 |
+| T10 | Presentation slides | `docs/slides.pdf` | Hoang | Khanh | not needed | #21 |
+| T11 | CSV helper & binary search | `splitCsv()`, `binarySearchProduct()`, `findProduct()` | Nhi | Khanh | yes | #8, #9 |
 
 ## 7. AI Declaration & References
 * **AI Tool Used:** Gemini (Khanh).
